@@ -21,6 +21,16 @@ def demo():
                     "INSERT INTO users(username,password,role) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
                     (role, encode_password(password), role),
                 )
+        # 两名领骑各自持有 operator 账号，可对同一张建议单的同一站各投一票；
+        # 也可以用 operator/admin 令牌在反馈体里带 rider_code 代表任意领骑补报。
+        for username, env_name in (("lead-a", "DEMO_LEAD_A_PASSWORD"), ("lead-b", "DEMO_LEAD_B_PASSWORD")):
+            found = conn.execute("SELECT 1 FROM users WHERE username=%s", (username,)).fetchone()
+            if found is None:
+                password = os.environ.get(env_name, f"{username}-wangxu-demo")
+                conn.execute(
+                    "INSERT INTO users(username,password,role) VALUES (%s,%s,'operator') ON CONFLICT DO NOTHING",
+                    (username, encode_password(password)),
+                )
         seed(conn)
         tables = conn.execute(
             "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename"

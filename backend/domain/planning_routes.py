@@ -4,7 +4,7 @@ from core.access import allow
 from core.db import transaction
 from core.jobs import enqueue
 from domain import feedback, profiles, recommendations, route_catalog
-from domain.contracts import Code, FeedbackInput, ProfileInput, RecommendationInput
+from domain.contracts import Code, ProfileInput, RecommendationInput
 
 router = APIRouter(tags=["偏好、建议与骑后反馈"])
 
@@ -40,9 +40,3 @@ def schedule_recommendation(body: RecommendationInput, _=Depends(allow("operator
 def read_recommendation(run_id: int = Path(gt=0), _=Depends(allow())):
     with transaction() as conn:
         return recommendations.read_run(conn, run_id)
-
-
-@router.post("/recommendations/{run_id}/feedback", status_code=201)
-def feedback_event(body: FeedbackInput, run_id: int = Path(gt=0), _=Depends(allow("operator", "admin"))):
-    with transaction() as conn:
-        return feedback.record_feedback(conn, run_id, body)
